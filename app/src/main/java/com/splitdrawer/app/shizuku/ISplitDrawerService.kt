@@ -14,6 +14,7 @@ import android.view.Surface
 interface ISplitDrawerService : IInterface {
 
     fun destroy()
+    fun registerClientToken(token: IBinder?)
     fun getUid(): Int
     fun getPid(): Int
     fun getDiagnosticInfo(): String
@@ -73,6 +74,13 @@ interface ISplitDrawerService : IInterface {
                 TRANSACTION_DESTROY -> {
                     data.enforceInterface(DESCRIPTOR)
                     destroy()
+                    reply?.writeNoException()
+                    true
+                }
+                TRANSACTION_REGISTER_TOKEN -> {
+                    data.enforceInterface(DESCRIPTOR)
+                    val token = data.readStrongBinder()
+                    registerClientToken(token)
                     reply?.writeNoException()
                     true
                 }
@@ -290,6 +298,8 @@ interface ISplitDrawerService : IInterface {
             }
 
             override fun destroy() = transact(TRANSACTION_DESTROY, {}) {}
+            override fun registerClientToken(token: IBinder?) =
+                transact(TRANSACTION_REGISTER_TOKEN, { it.writeStrongBinder(token) }) {}
             override fun getUid(): Int = transact(TRANSACTION_GET_UID, {}) { it.readInt() }
             override fun getPid(): Int = transact(TRANSACTION_GET_PID, {}) { it.readInt() }
             override fun getDiagnosticInfo(): String =
@@ -494,6 +504,7 @@ interface ISplitDrawerService : IInterface {
             private const val TRANSACTION_RUN_PROBE = FIRST_CALL_TRANSACTION + 19
             private const val TRANSACTION_HAS_ACTIVE_TASK = FIRST_CALL_TRANSACTION + 20
             private const val TRANSACTION_INJECT_KEY_META = FIRST_CALL_TRANSACTION + 21
+            private const val TRANSACTION_REGISTER_TOKEN = FIRST_CALL_TRANSACTION + 22
 
             fun asInterface(binder: IBinder?): ISplitDrawerService? {
                 if (binder == null) return null

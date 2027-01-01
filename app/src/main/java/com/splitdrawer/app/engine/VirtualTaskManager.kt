@@ -234,8 +234,13 @@ object VirtualTaskManager {
         val task = _tasks.value.firstOrNull { it.taskId == taskId } ?: return
         activeDisplaySurfaces[taskId] = surface
         scope.launch {
-            ShizukuController.getService()?.let { svc ->
-                runCatching { svc.setVirtualDisplaySurface(task.displayId, surface) }
+            val svc = ShizukuController.getService() ?: return@launch
+            runCatching { svc.setVirtualDisplaySurface(task.displayId, surface) }
+            // Ensure app actually has a focused Activity on this display; if it was empty/stalled, relaunch onto the live surface
+            delay(220)
+            val hasFocus = runCatching { svc.hasActiveTaskOnDisplay(task.displayId) }.getOrDefault(true)
+            if (!hasFocus && !_tasks.value.firstOrNull { it.taskId == taskId }?.displayEmpty.let { it == true }) {
+                runCatching { svc.launchPackageOnDisplay(task.packageName, task.componentName, task.displayId) }
             }
         }
     }

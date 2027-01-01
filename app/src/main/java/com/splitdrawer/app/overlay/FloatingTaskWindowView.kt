@@ -180,7 +180,7 @@ class FloatingTaskWindowView(
     }
 
     private val textureView = TextureView(context).apply {
-        isOpaque = false
+        isOpaque = true
         surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
                 st.setDefaultBufferSize(task.width, task.height)

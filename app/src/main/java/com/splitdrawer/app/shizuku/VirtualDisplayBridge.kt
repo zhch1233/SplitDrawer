@@ -282,7 +282,10 @@ class VirtualDisplayBridge(private val baseContext: Context) {
             if (ok) {
                 entry.currentSurface = surface
                 if (prevSurface != null && prevSurface !== surface) {
-                    runCatching { prevSurface.release() }
+                    // Defer releasing old Surface wrapper slightly so SurfaceFlinger finishes async swap cleanly
+                    mainHandler.postDelayed({
+                        runCatching { prevSurface.release() }
+                    }, 350L)
                 }
             }
             ok

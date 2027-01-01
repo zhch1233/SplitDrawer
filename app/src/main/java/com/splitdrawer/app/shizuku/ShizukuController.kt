@@ -3,6 +3,7 @@ package com.splitdrawer.app.shizuku
 import android.content.ComponentName
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.os.Binder
 import android.os.IBinder
 import com.splitdrawer.app.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,8 @@ object ShizukuController {
     @Volatile
     private var service: ISplitDrawerService? = null
 
+    private val clientDeathToken = Binder()
+
     @Volatile
     private var listenersRegistered = false
 
@@ -47,6 +50,7 @@ object ShizukuController {
                 val svc = ISplitDrawerService.Stub.asInterface(binder)
                 service = svc
                 if (svc != null) {
+                    runCatching { svc.registerClientToken(clientDeathToken) }
                     _state.value = ShizukuState.CONNECTED
                     _diagnosticInfo.value = runCatching { svc.getDiagnosticInfo() }.getOrDefault("已连接")
                 } else {
@@ -61,6 +65,9 @@ object ShizukuController {
         override fun onServiceDisconnected(name: ComponentName?) {
             service = null
             refreshState()
+            if (hasPermission()) {
+                bindService()
+            }
         }
     }
 

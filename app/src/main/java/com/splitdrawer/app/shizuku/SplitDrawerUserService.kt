@@ -2,8 +2,10 @@ package com.splitdrawer.app.shizuku
 
 import android.content.Context
 import android.os.Build
+import android.os.IBinder
 import android.os.Process
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.Surface
 import androidx.annotation.Keep
 import org.lsposed.hiddenapibypass.HiddenApiBypass
@@ -31,8 +33,36 @@ class SplitDrawerUserService : ISplitDrawerService.Stub {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             runCatching { HiddenApiBypass.addHiddenApiExemptions("") }
         }
+        killDuplicateEngineProcesses()
         virtualDisplayBridge = VirtualDisplayBridge(context)
         inputBridge = InputInjectionBridge()
+    }
+
+    private var linkedClientToken: IBinder? = null
+    private val clientDeathRecipient = IBinder.DeathRecipient {
+        runCatching { virtualDisplayBridge.releaseAll() }
+        exitProcess(0)
+    }
+
+    override fun registerClientToken(token: IBinder?) {
+        if (token == null) return
+        runCatching {
+            linkedClientToken?.unlinkToDeath(clientDeathRecipient, 0)
+            linkedClientToken = token
+            token.linkToDeath(clientDeathRecipient, 0)
+        }
+    }
+
+    private fun killDuplicateEngineProcesses() {
+        val myPid = Process.myPid()
+        val res = execArgs(arrayOf("pidof", "com.splitdrawer.app:shizuku_engine"))
+        if (res.first != 0 || res.second.isBlank()) return
+        res.second.split(Regex("\\s+")).forEach { token ->
+            val pid = token.toIntOrNull()
+            if (pid != null && pid != myPid && pid > 1) {
+                runCatching { Process.killProcess(pid) }
+            }
+        }
     }
 
     override fun destroy() {
@@ -72,7 +102,15 @@ class SplitDrawerUserService : ISplitDrawerService.Stub {
 
     override fun setVirtualDisplaySurface(displayId: Int, surface: Surface?): Boolean {
         val ok = virtualDisplayBridge.setSurface(displayId, surface)
-        if (!ok) lastErrorMessage = virtualDisplayBridge.lastError
+        if (!ok) {
+            lastErrorMessage = virtualDisplayBridge.lastError
+        } else if (surface != null) {
+            // Gently nudge compositor so idle apps immediately paint a fresh frame onto the newly attached TextureView
+            val now = android.os.SystemClock.uptimeMillis()
+            runCatching {
+                inputBridge.injectMotionEvent(displayId, MotionEvent.ACTION_HOVER_MOVE, 1f, 1f, now, now)
+            }
+        }
         return ok
     }
 
@@ -117,12 +155,11 @@ class SplitDrawerUserService : ISplitDrawerService.Stub {
             lastErrorMessage = "Invalid package name"
             return false
         }
-        val args = if (!componentName.isNullOrBlank() && isValidPackageOrComponent(componentName)) {
+        val primaryArgs = if (!componentName.isNullOrBlank() && isValidPackageOrComponent(componentName)) {
             arrayOf(
                 "am", "start",
                 "--display", displayId.toString(),
                 "--windowingMode", "1",
-                "-f", "0x10200000",
                 "-n", componentName
             )
         } else {
@@ -130,14 +167,44 @@ class SplitDrawerUserService : ISplitDrawerService.Stub {
                 "am", "start",
                 "--display", displayId.toString(),
                 "--windowingMode", "1",
-                "-f", "0x10200000",
                 "-a", "android.intent.action.MAIN",
                 "-c", "android.intent.category.LAUNCHER",
                 packageName
             )
         }
-        val res = execArgs(args)
-        if (res.first == 0 && !res.second.contains("Error:", ignoreCase = true)) {
+        val res = execArgs(primaryArgs)
+        val primarySucceeded = res.first == 0 && !res.second.contains("Error:", ignoreCase = true)
+        if (primarySucceeded) {
+            // If Android warned that an existing task stayed on another display, retry with multiple-task flag
+            val stayedElsewhere = res.second.contains("brought to the front", ignoreCase = true) ||
+                res.second.contains("not started", ignoreCase = true)
+            if (!stayedElsewhere) {
+                return true
+            }
+            val multiTaskArgs = if (!componentName.isNullOrBlank() && isValidPackageOrComponent(componentName)) {
+                arrayOf(
+                    "am", "start",
+                    "--display", displayId.toString(),
+                    "--windowingMode", "1",
+                    "--activity-multiple-task",
+                    "-n", componentName
+                )
+            } else {
+                arrayOf(
+                    "am", "start",
+                    "--display", displayId.toString(),
+                    "--windowingMode", "1",
+                    "--activity-multiple-task",
+                    "-a", "android.intent.action.MAIN",
+                    "-c", "android.intent.category.LAUNCHER",
+                    packageName
+                )
+            }
+            val multiRes = execArgs(multiTaskArgs)
+            lastErrorMessage = multiRes.second.ifBlank { res.second }
+            if (multiRes.first == 0 && !multiRes.second.contains("Error:", ignoreCase = true)) {
+                return true
+            }
             return true
         }
         // Fallback without --windowingMode (some OEMs reject explicit windowingMode on virtual displays)

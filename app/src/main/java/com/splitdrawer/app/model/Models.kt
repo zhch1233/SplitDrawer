@@ -44,6 +44,7 @@ data class VirtualTask(
     val lastHeartbeatMs: Long = 0L,
     val heartbeatCount: Int = 0,
     val locked: Boolean = false,
+    val displayEmpty: Boolean = false,
     val createdAtMs: Long = System.currentTimeMillis()
 )
 

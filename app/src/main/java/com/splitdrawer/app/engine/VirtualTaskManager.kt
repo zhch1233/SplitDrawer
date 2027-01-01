@@ -262,6 +262,7 @@ object VirtualTaskManager {
     }
 
     fun setTaskMode(taskId: String, newMode: TaskDisplayMode) {
+        val current = _tasks.value.firstOrNull { it.taskId == taskId }
         _tasks.update { list ->
             list.map { task ->
                 when {
@@ -274,6 +275,24 @@ object VirtualTaskManager {
         }
         if (newMode == TaskDisplayMode.EXPANDED) {
             _drawerOpen.value = false
+        }
+        if (current?.displayEmpty == true && newMode != TaskDisplayMode.DRAWER_HIDDEN) {
+            relaunchTask(taskId)
+        }
+    }
+
+    fun relaunchTask(taskId: String) {
+        val task = _tasks.value.firstOrNull { it.taskId == taskId } ?: return
+        scope.launch {
+            val svc = ShizukuController.getService() ?: return@launch
+            val ok = runCatching {
+                svc.launchPackageOnDisplay(task.packageName, task.componentName, task.displayId)
+            }.getOrDefault(false)
+            if (ok) {
+                _tasks.update { list ->
+                    list.map { if (it.taskId == taskId) it.copy(displayEmpty = false) else it }
+                }
+            }
         }
     }
 
@@ -341,7 +360,15 @@ object VirtualTaskManager {
     fun sendBackKey(taskId: String) {
         val task = _tasks.value.firstOrNull { it.taskId == taskId } ?: return
         inputScope.launch {
-            runCatching { ShizukuController.getService()?.injectKeyEvent(task.displayId, KeyEvent.KEYCODE_BACK) }
+            val svc = ShizukuController.getService() ?: return@launch
+            runCatching { svc.injectKeyEvent(task.displayId, KeyEvent.KEYCODE_BACK) }
+            delay(450)
+            val stillHasActivity = runCatching { svc.hasActiveTaskOnDisplay(task.displayId) }.getOrDefault(true)
+            if (!stillHasActivity) {
+                _tasks.update { list ->
+                    list.map { if (it.taskId == taskId) it.copy(displayEmpty = true) else it }
+                }
+            }
         }
     }
 

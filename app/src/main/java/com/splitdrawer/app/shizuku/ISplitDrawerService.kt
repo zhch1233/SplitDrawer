@@ -53,6 +53,7 @@ interface ISplitDrawerService : IInterface {
     fun getOverlayOpMode(packageName: String?): String
     fun setOverlayOpMode(packageName: String?, allow: Boolean): Boolean
     fun runProbeCommand(command: String?): String
+    fun hasActiveTaskOnDisplay(displayId: Int): Boolean
 
     abstract class Stub : Binder(), ISplitDrawerService {
 
@@ -247,6 +248,14 @@ interface ISplitDrawerService : IInterface {
                     reply?.writeString(res)
                     true
                 }
+                TRANSACTION_HAS_ACTIVE_TASK -> {
+                    data.enforceInterface(DESCRIPTOR)
+                    val displayId = data.readInt()
+                    val res = hasActiveTaskOnDisplay(displayId)
+                    reply?.writeNoException()
+                    reply?.writeInt(if (res) 1 else 0)
+                    true
+                }
                 else -> super.onTransact(code, data, reply, flags)
             }
         }
@@ -434,6 +443,9 @@ interface ISplitDrawerService : IInterface {
 
             override fun runProbeCommand(command: String?): String =
                 transact(TRANSACTION_RUN_PROBE, { it.writeString(command) }, { it.readString().orEmpty() })
+
+            override fun hasActiveTaskOnDisplay(displayId: Int): Boolean =
+                transact(TRANSACTION_HAS_ACTIVE_TASK, { it.writeInt(displayId) }, { it.readInt() != 0 })
         }
 
         companion object {
@@ -459,6 +471,7 @@ interface ISplitDrawerService : IInterface {
             private const val TRANSACTION_GET_OVERLAY_OP = FIRST_CALL_TRANSACTION + 17
             private const val TRANSACTION_SET_OVERLAY_OP = FIRST_CALL_TRANSACTION + 18
             private const val TRANSACTION_RUN_PROBE = FIRST_CALL_TRANSACTION + 19
+            private const val TRANSACTION_HAS_ACTIVE_TASK = FIRST_CALL_TRANSACTION + 20
 
             fun asInterface(binder: IBinder?): ISplitDrawerService? {
                 if (binder == null) return null

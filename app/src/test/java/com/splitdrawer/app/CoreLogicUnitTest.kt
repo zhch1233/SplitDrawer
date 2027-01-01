@@ -100,4 +100,21 @@ class CoreLogicUnitTest {
         assertTrue(!KeepAliveMath.isSimpleInputText("中文测试"))
         assertTrue(!KeepAliveMath.isSimpleInputText("a&b;c"))
     }
+
+    @Test
+    fun parseDisplayHasActivity_detectsEmptyVsActiveVirtualDisplay() {
+        val sample = """
+            ├─ Display 0 name="BuiltIn" type=undefined
+              Task=100
+                ActivityRecord{111 u0 com.home/.Main t100}
+            ├─ Display 10 name="SD_empty" type=undefined
+              DefaultTaskDisplayArea
+            ├─ Display 11 name="SD_active" type=undefined
+              Task=1154
+                ActivityRecord{61970201 u0 com.example.app/.MainActivity t1154}
+        """.trimIndent()
+        assertTrue(KeepAliveMath.parseDisplayHasActivity(sample, 0))
+        assertTrue(!KeepAliveMath.parseDisplayHasActivity(sample, 10))
+        assertTrue(KeepAliveMath.parseDisplayHasActivity(sample, 11))
+    }
 }

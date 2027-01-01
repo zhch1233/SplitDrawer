@@ -37,6 +37,7 @@ class FloatingTaskWindowView(
     private val onSurfaceLost: (String, Surface) -> Unit,
     private val onMotion: (String, Int, Float, Float, Long, Long) -> Unit,
     private val onBackKey: (String) -> Unit,
+    private val onRelaunch: (String) -> Unit,
     private val onSwitchMode: (String, TaskDisplayMode) -> Unit,
     private val onClose: (String) -> Unit,
     private val onSendText: (String, String) -> Unit,
@@ -142,6 +143,42 @@ class FloatingTaskWindowView(
         gravity = Gravity.CENTER
     }
 
+    private val inputBtn = createBarButton("输入") { toggleInputBar(!inputBarVisible) }
+    private val relaunchBtn = createBarButton("重载") { onRelaunch(task.taskId) }
+
+    private val emptyRecoveryOverlay = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        setBackgroundColor(Color.argb(235, 15, 23, 42))
+        visibility = View.GONE
+        setPadding((20 * density).toInt(), (20 * density).toInt(), (20 * density).toInt(), (20 * density).toInt())
+
+        addView(TextView(context).apply {
+            text = "应用已返回到根页面并退出\n（虚拟屏里没有系统桌面，所以画面会变空）"
+            setTextColor(Color.rgb(226, 232, 240))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            gravity = Gravity.CENTER
+        })
+
+        val actions = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, (16 * density).toInt(), 0, 0)
+            addView(createPillButton("重新打开应用", Color.rgb(14, 116, 144)) {
+                onRelaunch(task.taskId)
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (10 * density).toInt() }
+            })
+            addView(createPillButton("关闭虚拟屏", Color.rgb(185, 28, 28)) {
+                onClose(task.taskId)
+            })
+        }
+        addView(actions)
+    }
+
     private val headerBar = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -149,7 +186,8 @@ class FloatingTaskWindowView(
         setPadding((10 * density).toInt(), (4 * density).toInt(), (6 * density).toInt(), (4 * density).toInt())
         addView(titleView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         addView(createBarButton("返回") { onBackKey(task.taskId) })
-        addView(createBarButton("输入") { toggleInputBar(!inputBarVisible) })
+        addView(relaunchBtn)
+        addView(inputBtn)
         addView(pickPointBtn)
         addView(modeToggleBtn)
         addView(createBarButton("收起") { onSwitchMode(task.taskId, TaskDisplayMode.DRAWER_HIDDEN) })
@@ -177,6 +215,10 @@ class FloatingTaskWindowView(
         val contentFrame = FrameLayout(context)
         contentFrame.addView(
             textureView,
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        )
+        contentFrame.addView(
+            emptyRecoveryOverlay,
             FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         )
         val gripSize = (28 * density).toInt()
@@ -212,7 +254,21 @@ class FloatingTaskWindowView(
             text = label
             setTextColor(Color.rgb(226, 232, 240))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-            setPadding((7 * density).toInt(), (4 * density).toInt(), (7 * density).toInt(), (4 * density).toInt())
+            setPadding((6 * density).toInt(), (4 * density).toInt(), (6 * density).toInt(), (4 * density).toInt())
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun createPillButton(label: String, bgColor: Int, onClick: () -> Unit): TextView {
+        return TextView(context).apply {
+            text = label
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            background = GradientDrawable().apply {
+                setColor(bgColor)
+                cornerRadius = 10f * density
+            }
+            setPadding((14 * density).toInt(), (9 * density).toInt(), (14 * density).toInt(), (9 * density).toInt())
             setOnClickListener { onClick() }
         }
     }
@@ -375,6 +431,12 @@ class FloatingTaskWindowView(
         val kaBadge = if (task.keepAlive.enabled) " ●保活" else ""
         titleView.text = "${task.appLabel} (#${task.displayId})$kaBadge"
         modeToggleBtn.text = if (task.mode == TaskDisplayMode.EXPANDED) "小窗" else "展开"
+
+        val expanded = task.mode == TaskDisplayMode.EXPANDED
+        relaunchBtn.visibility = if (expanded || task.displayEmpty) View.VISIBLE else View.GONE
+        inputBtn.visibility = if (expanded) View.VISIBLE else View.GONE
+        pickPointBtn.visibility = if (expanded) View.VISIBLE else View.GONE
+        emptyRecoveryOverlay.visibility = if (task.displayEmpty) View.VISIBLE else View.GONE
 
         if (modeChanged && attached) {
             layoutParams.width = computeWidth(task.mode)

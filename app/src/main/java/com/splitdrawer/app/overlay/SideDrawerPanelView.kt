@@ -310,10 +310,11 @@ class SideDrawerPanelView(
             ).apply { bottomMargin = (10 * density).toInt() }
         }
 
-        val modeText = when (task.mode) {
-            TaskDisplayMode.EXPANDED -> "展开态"
-            TaskDisplayMode.MINI_FLOAT -> "悬浮小窗"
-            TaskDisplayMode.DRAWER_HIDDEN -> "后台挂机中"
+        val modeText = when {
+            task.displayEmpty -> "已退出(点击重载)"
+            task.mode == TaskDisplayMode.EXPANDED -> "展开态"
+            task.mode == TaskDisplayMode.MINI_FLOAT -> "悬浮小窗"
+            else -> "后台挂机中"
         }
 
         val topRow = LinearLayout(context).apply {

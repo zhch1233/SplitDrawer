@@ -85,4 +85,26 @@ object KeepAliveMath {
             ch in 'a'..'z' || ch in 'A'..'Z' || ch in '0'..'9' || ch in "._@/:+-"
         }
     }
+
+    /**
+     * Parses `dumpsys activity containers` output (supporting both `Display 11 name=...` on Android 14-16
+     * and `Display #11` on older AOSP) to determine whether `displayId` currently hosts an ActivityRecord.
+     */
+    fun parseDisplayHasActivity(dumpsysContainersOutput: String, displayId: Int): Boolean {
+        if (dumpsysContainersOutput.isBlank() || displayId < 0) return true
+        val displayHeaderRegex = Regex("""\bDisplay #?(\d+)\b""")
+        var inTargetDisplay = false
+        for (rawLine in dumpsysContainersOutput.lineSequence()) {
+            val line = rawLine.trim()
+            val headerMatch = displayHeaderRegex.find(line)
+            if (headerMatch != null && (line.contains("name=") || line.contains("Display #") || line.startsWith("├─ Display") || line.startsWith("└─ Display"))) {
+                inTargetDisplay = headerMatch.groupValues[1].toIntOrNull() == displayId
+                continue
+            }
+            if (inTargetDisplay && line.contains("ActivityRecord{")) {
+                return true
+            }
+        }
+        return false
+    }
 }

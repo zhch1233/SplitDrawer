@@ -202,6 +202,7 @@ class DrawerOverlayService : LifecycleService() {
                         VirtualTaskManager.sendMotion(id, action, x, y, downTime, eventTime)
                     },
                     onBackKey = { id -> VirtualTaskManager.sendBackKey(id) },
+                    onRelaunch = { id -> VirtualTaskManager.relaunchTask(id) },
                     onSwitchMode = { id, mode -> VirtualTaskManager.setTaskMode(id, mode) },
                     onClose = { id -> VirtualTaskManager.closeTask(id) },
                     onSendText = { id, text -> VirtualTaskManager.sendText(this, id, text) },

@@ -263,6 +263,13 @@ class SplitDrawerUserService : ISplitDrawerService.Stub {
         return res.second.take(4000)
     }
 
+    override fun hasActiveTaskOnDisplay(displayId: Int): Boolean {
+        if (displayId < 0) return false
+        val res = execArgs(arrayOf("dumpsys", "activity", "containers"))
+        if (res.first != 0 || res.second.isBlank()) return true
+        return com.splitdrawer.app.engine.KeepAliveMath.parseDisplayHasActivity(res.second, displayId)
+    }
+
     private fun isValidPackageOrComponent(value: String): Boolean {
         return value.matches(Regex("^[a-zA-Z0-9_.$:/-]+$")) && !value.contains("..")
     }

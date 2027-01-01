@@ -362,13 +362,39 @@ object VirtualTaskManager {
         inputScope.launch {
             val svc = ShizukuController.getService() ?: return@launch
             runCatching { svc.injectKeyEvent(task.displayId, KeyEvent.KEYCODE_BACK) }
-            delay(450)
-            val stillHasActivity = runCatching { svc.hasActiveTaskOnDisplay(task.displayId) }.getOrDefault(true)
-            if (!stillHasActivity) {
+            // Check twice (350ms & 750ms) because some apps animate out before mFocusedApp becomes null
+            delay(350)
+            var stillActive = runCatching { svc.hasActiveTaskOnDisplay(task.displayId) }.getOrDefault(true)
+            if (stillActive) {
+                delay(400)
+                stillActive = runCatching { svc.hasActiveTaskOnDisplay(task.displayId) }.getOrDefault(true)
+            }
+            if (!stillActive) {
                 _tasks.update { list ->
                     list.map { if (it.taskId == taskId) it.copy(displayEmpty = true) else it }
                 }
             }
+        }
+    }
+
+    fun sendKey(taskId: String, keyCode: Int, metaState: Int = 0) {
+        val task = _tasks.value.firstOrNull { it.taskId == taskId } ?: return
+        inputScope.launch {
+            runCatching {
+                ShizukuController.getService()?.injectKeyEventWithMeta(task.displayId, keyCode, metaState)
+            }
+        }
+    }
+
+    fun sendClearInput(taskId: String) {
+        val task = _tasks.value.firstOrNull { it.taskId == taskId } ?: return
+        inputScope.launch {
+            val svc = ShizukuController.getService() ?: return@launch
+            runCatching {
+                svc.injectKeyEventWithMeta(task.displayId, KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON)
+            }
+            delay(45)
+            runCatching { svc.injectKeyEventWithMeta(task.displayId, KeyEvent.KEYCODE_DEL, 0) }
         }
     }
 
@@ -383,15 +409,25 @@ object VirtualTaskManager {
         }
     }
 
-    fun sendText(context: Context, taskId: String, text: String) {
+    fun sendText(context: Context, taskId: String, text: String, pressEnterAfter: Boolean = false) {
         val task = _tasks.value.firstOrNull { it.taskId == taskId } ?: return
-        if (text.isEmpty()) return
-        if (!KeepAliveMath.isSimpleInputText(text)) {
+        if (text.isEmpty()) {
+            if (pressEnterAfter) sendKey(taskId, KeyEvent.KEYCODE_ENTER)
+            return
+        }
+        val simple = KeepAliveMath.isSimpleInputText(text)
+        if (!simple) {
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
             cm?.setPrimaryClip(android.content.ClipData.newPlainText("SplitDrawerInput", text))
         }
         inputScope.launch {
-            runCatching { ShizukuController.getService()?.injectText(task.displayId, text) }
+            val svc = ShizukuController.getService() ?: return@launch
+            if (!simple) delay(60)
+            runCatching { svc.injectText(task.displayId, text) }
+            if (pressEnterAfter) {
+                delay(120)
+                runCatching { svc.injectKeyEventWithMeta(task.displayId, KeyEvent.KEYCODE_ENTER, 0) }
+            }
         }
     }
 

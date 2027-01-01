@@ -117,4 +117,22 @@ class CoreLogicUnitTest {
         assertTrue(!KeepAliveMath.parseDisplayHasActivity(sample, 10))
         assertTrue(KeepAliveMath.parseDisplayHasActivity(sample, 11))
     }
+
+    @Test
+    fun parseWindowDisplayHasFocusedApp_detectsMoveTaskToBackEmptyDisplays() {
+        val sample = """
+            Display: mDisplayId=10 (organized)
+              mCurrentFocus=null
+              mFocusedApp=null
+            Display: mDisplayId=11 (organized)
+              mCurrentFocus=Window{123 u0 com.example.app/.Main}
+              mFocusedApp=ActivityRecord{456 u0 com.example.app/.Main t1154}
+            Display: mDisplayId=0 (organized)
+              mCurrentFocus=Window{789 u0 com.launcher/.Home}
+              mFocusedApp=ActivityRecord{999 u0 com.launcher/.Home t2}
+        """.trimIndent()
+        assertTrue(!KeepAliveMath.parseWindowDisplayHasFocusedApp(sample, 10))
+        assertTrue(KeepAliveMath.parseWindowDisplayHasFocusedApp(sample, 11))
+        assertTrue(KeepAliveMath.parseWindowDisplayHasFocusedApp(sample, 0))
+    }
 }

@@ -48,6 +48,7 @@ interface ISplitDrawerService : IInterface {
     fun injectTap(displayId: Int, x: Float, y: Float): Boolean
     fun injectSwipe(displayId: Int, x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Int): Boolean
     fun injectKeyEvent(displayId: Int, keyCode: Int): Boolean
+    fun injectKeyEventWithMeta(displayId: Int, keyCode: Int, metaState: Int): Boolean
     fun injectText(displayId: Int, text: String?): Boolean
 
     fun getOverlayOpMode(packageName: String?): String
@@ -256,6 +257,16 @@ interface ISplitDrawerService : IInterface {
                     reply?.writeInt(if (res) 1 else 0)
                     true
                 }
+                TRANSACTION_INJECT_KEY_META -> {
+                    data.enforceInterface(DESCRIPTOR)
+                    val displayId = data.readInt()
+                    val keyCode = data.readInt()
+                    val metaState = data.readInt()
+                    val res = injectKeyEventWithMeta(displayId, keyCode, metaState)
+                    reply?.writeNoException()
+                    reply?.writeInt(if (res) 1 else 0)
+                    true
+                }
                 else -> super.onTransact(code, data, reply, flags)
             }
         }
@@ -420,6 +431,16 @@ interface ISplitDrawerService : IInterface {
                 { it.readInt() != 0 }
             )
 
+            override fun injectKeyEventWithMeta(displayId: Int, keyCode: Int, metaState: Int): Boolean = transact(
+                TRANSACTION_INJECT_KEY_META,
+                { p ->
+                    p.writeInt(displayId)
+                    p.writeInt(keyCode)
+                    p.writeInt(metaState)
+                },
+                { it.readInt() != 0 }
+            )
+
             override fun injectText(displayId: Int, text: String?): Boolean = transact(
                 TRANSACTION_INJECT_TEXT,
                 { p ->
@@ -472,6 +493,7 @@ interface ISplitDrawerService : IInterface {
             private const val TRANSACTION_SET_OVERLAY_OP = FIRST_CALL_TRANSACTION + 18
             private const val TRANSACTION_RUN_PROBE = FIRST_CALL_TRANSACTION + 19
             private const val TRANSACTION_HAS_ACTIVE_TASK = FIRST_CALL_TRANSACTION + 20
+            private const val TRANSACTION_INJECT_KEY_META = FIRST_CALL_TRANSACTION + 21
 
             fun asInterface(binder: IBinder?): ISplitDrawerService? {
                 if (binder == null) return null

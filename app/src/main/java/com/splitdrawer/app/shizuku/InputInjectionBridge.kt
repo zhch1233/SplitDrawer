@@ -121,12 +121,12 @@ class InputInjectionBridge {
         return injectMotionEvent(displayId, MotionEvent.ACTION_UP, x2, y2, downTime, endTime)
     }
 
-    fun injectKeyEvent(displayId: Int, keyCode: Int): Boolean {
+    fun injectKeyEvent(displayId: Int, keyCode: Int, metaState: Int = 0): Boolean {
         val im = inputManagerInstance ?: return false
         val method = injectMethod ?: return false
         val now = SystemClock.uptimeMillis()
-        val down = KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0)
-        val up = KeyEvent(now, now + 25L, KeyEvent.ACTION_UP, keyCode, 0)
+        val down = KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, metaState)
+        val up = KeyEvent(now, now + 25L, KeyEvent.ACTION_UP, keyCode, 0, metaState)
         return try {
             down.source = InputDevice.SOURCE_KEYBOARD
             up.source = InputDevice.SOURCE_KEYBOARD

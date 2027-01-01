@@ -205,7 +205,9 @@ class DrawerOverlayService : LifecycleService() {
                     onRelaunch = { id -> VirtualTaskManager.relaunchTask(id) },
                     onSwitchMode = { id, mode -> VirtualTaskManager.setTaskMode(id, mode) },
                     onClose = { id -> VirtualTaskManager.closeTask(id) },
-                    onSendText = { id, text -> VirtualTaskManager.sendText(this, id, text) },
+                    onSendText = { id, text, enter -> VirtualTaskManager.sendText(this, id, text, enter) },
+                    onSendKey = { id, keyCode, meta -> VirtualTaskManager.sendKey(id, keyCode, meta) },
+                    onClearInput = { id -> VirtualTaskManager.sendClearInput(id) },
                     onPickKeepAlivePoint = { id, nx, ny ->
                         val t = VirtualTaskManager.tasks.value.firstOrNull { it.taskId == id } ?: return@FloatingTaskWindowView
                         VirtualTaskManager.updateKeepAlive(

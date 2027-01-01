@@ -87,6 +87,39 @@ object KeepAliveMath {
     }
 
     /**
+     * Parses `dumpsys window displays` output to determine whether `displayId` currently has
+     * a live focused app (`mFocusedApp != null`) or current focus window (`mCurrentFocus != null`).
+     * This accurately detects both `finish()` AND Android 12-16 `moveTaskToBack()` on root Back!
+     */
+    fun parseWindowDisplayHasFocusedApp(dumpsysWindowDisplays: String, displayId: Int): Boolean {
+        if (dumpsysWindowDisplays.isBlank() || displayId < 0) return true
+        val targetRegex = Regex("""\bDisplay:\s*mDisplayId=(\d+)\b""")
+        var inTargetDisplay = false
+        var sawTargetDisplay = false
+        for (rawLine in dumpsysWindowDisplays.lineSequence()) {
+            val line = rawLine.trim()
+            val m = targetRegex.find(line)
+            if (m != null) {
+                val id = m.groupValues[1].toIntOrNull()
+                inTargetDisplay = (id == displayId)
+                if (inTargetDisplay) sawTargetDisplay = true
+                continue
+            }
+            if (inTargetDisplay) {
+                if (line.startsWith("mFocusedApp=")) {
+                    val v = line.substringAfter("mFocusedApp=").trim()
+                    if (v.isNotEmpty() && !v.equals("null", ignoreCase = true)) return true
+                }
+                if (line.startsWith("mCurrentFocus=")) {
+                    val v = line.substringAfter("mCurrentFocus=").trim()
+                    if (v.isNotEmpty() && !v.equals("null", ignoreCase = true)) return true
+                }
+            }
+        }
+        return if (sawTargetDisplay) false else true
+    }
+
+    /**
      * Parses `dumpsys activity containers` output (supporting both `Display 11 name=...` on Android 14-16
      * and `Display #11` on older AOSP) to determine whether `displayId` currently hosts an ActivityRecord.
      */

@@ -9,13 +9,17 @@ import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.TextureView
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -40,7 +44,9 @@ class FloatingTaskWindowView(
     private val onRelaunch: (String) -> Unit,
     private val onSwitchMode: (String, TaskDisplayMode) -> Unit,
     private val onClose: (String) -> Unit,
-    private val onSendText: (String, String) -> Unit,
+    private val onSendText: (String, String, Boolean) -> Unit,
+    private val onSendKey: (String, Int, Int) -> Unit,
+    private val onClearInput: (String) -> Unit,
     private val onPickKeepAlivePoint: (String, Float, Float) -> Unit
 ) {
     private var task: VirtualTask = initialTask
@@ -79,33 +85,98 @@ class FloatingTaskWindowView(
     }
 
     private val quickInputEdit = EditText(context).apply {
-        hint = "输入文字发送到此虚拟屏..."
+        hint = "输入文字，按键盘回车发送+回车..."
         setHintTextColor(Color.argb(150, 200, 210, 230))
         setTextColor(Color.WHITE)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         setSingleLine(true)
+        imeOptions = EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_EXTRACT_UI
         background = GradientDrawable().apply {
             setColor(Color.argb(220, 30, 41, 59))
             cornerRadius = 8f * density
         }
-        setPadding((10 * density).toInt(), (6 * density).toInt(), (10 * density).toInt(), (6 * density).toInt())
+        setPadding((10 * density).toInt(), (7 * density).toInt(), (10 * density).toInt(), (7 * density).toInt())
+        setOnEditorActionListener { _, actionId, event ->
+            val isEnter = actionId == EditorInfo.IME_ACTION_SEND ||
+                actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_ACTION_GO ||
+                (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            if (isEnter) {
+                val txt = text?.toString().orEmpty()
+                onSendText(task.taskId, txt, true)
+                setText("")
+                true
+            } else {
+                false
+            }
+        }
     }
 
     private val quickInputBar = LinearLayout(context).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
+        orientation = LinearLayout.VERTICAL
         visibility = View.GONE
-        setBackgroundColor(Color.argb(240, 15, 23, 42))
+        setBackgroundColor(Color.argb(245, 15, 23, 42))
         setPadding((8 * density).toInt(), (6 * density).toInt(), (8 * density).toInt(), (6 * density).toInt())
-        addView(quickInputEdit, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        addView(createBarButton("发送") {
-            val txt = quickInputEdit.text?.toString().orEmpty()
-            if (txt.isNotEmpty()) {
-                onSendText(task.taskId, txt)
+
+        val inputRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(quickInputEdit, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(createKeyChip("发送", Color.rgb(14, 116, 144)) {
+                val txt = quickInputEdit.text?.toString().orEmpty()
+                if (txt.isNotEmpty()) {
+                    onSendText(task.taskId, txt, false)
+                    quickInputEdit.setText("")
+                }
+            })
+            addView(createKeyChip("发+↵", Color.rgb(5, 150, 105)) {
+                val txt = quickInputEdit.text?.toString().orEmpty()
+                onSendText(task.taskId, txt, true)
                 quickInputEdit.setText("")
-            }
-            toggleInputBar(false)
-        })
+            })
+        }
+        addView(inputRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        val keyStrip = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (6 * density).toInt(), 0, 0)
+            addView(createKeyChip("回车 ↵", Color.rgb(37, 99, 235)) {
+                onSendKey(task.taskId, KeyEvent.KEYCODE_ENTER, 0)
+            })
+            addView(createKeyChip("退格 ⌫", Color.rgb(51, 65, 85)) {
+                onSendKey(task.taskId, KeyEvent.KEYCODE_DEL, 0)
+            })
+            addView(createKeyChip("粘贴", Color.rgb(51, 65, 85)) {
+                onSendKey(task.taskId, KeyEvent.KEYCODE_PASTE, 0)
+            })
+            addView(createKeyChip("清空", Color.rgb(51, 65, 85)) {
+                onClearInput(task.taskId)
+            })
+            addView(createKeyChip("Tab", Color.rgb(51, 65, 85)) {
+                onSendKey(task.taskId, KeyEvent.KEYCODE_TAB, 0)
+            })
+            addView(createKeyChip("Esc", Color.rgb(51, 65, 85)) {
+                onSendKey(task.taskId, KeyEvent.KEYCODE_ESCAPE, 0)
+            })
+            addView(createKeyChip("↑", Color.rgb(51, 65, 85)) {
+                onSendKey(task.taskId, KeyEvent.KEYCODE_DPAD_UP, 0)
+            })
+            addView(createKeyChip("↓", Color.rgb(51, 65, 85)) {
+                onSendKey(task.taskId, KeyEvent.KEYCODE_DPAD_DOWN, 0)
+            })
+            addView(createKeyChip("Ctrl+C", Color.rgb(127, 29, 29)) {
+                onSendKey(task.taskId, KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
+            })
+            addView(createKeyChip("收起", Color.rgb(30, 41, 59)) {
+                toggleInputBar(false)
+            })
+        }
+        val keyScroller = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(keyStrip)
+        }
+        addView(keyScroller, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
     }
 
     private val textureView = TextureView(context).apply {
@@ -259,6 +330,24 @@ class FloatingTaskWindowView(
         }
     }
 
+    private fun createKeyChip(label: String, bgColor: Int, onClick: () -> Unit): TextView {
+        return TextView(context).apply {
+            text = label
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            background = GradientDrawable().apply {
+                setColor(bgColor)
+                cornerRadius = 7f * density
+            }
+            setPadding((9 * density).toInt(), (5 * density).toInt(), (9 * density).toInt(), (5 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginStart = (5 * density).toInt() }
+            setOnClickListener { onClick() }
+        }
+    }
+
     private fun createPillButton(label: String, bgColor: Int, onClick: () -> Unit): TextView {
         return TextView(context).apply {
             text = label
@@ -282,16 +371,31 @@ class FloatingTaskWindowView(
     private fun toggleInputBar(show: Boolean) {
         inputBarVisible = show
         quickInputBar.visibility = if (show) View.VISIBLE else View.GONE
+        inputBtn.setTextColor(if (show) Color.rgb(56, 189, 248) else Color.rgb(226, 232, 240))
         layoutParams.flags = if (show) {
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
         } else {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        }
+        layoutParams.softInputMode = if (show) {
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+        } else {
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED
         }
         if (attached) {
             runCatching { windowManager.updateViewLayout(root, layoutParams) }
         }
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         if (show) {
-            quickInputEdit.requestFocus()
+            quickInputEdit.post {
+                quickInputEdit.requestFocus()
+                imm?.showSoftInput(quickInputEdit, InputMethodManager.SHOW_IMPLICIT)
+            }
+        } else {
+            imm?.hideSoftInputFromWindow(quickInputEdit.windowToken, 0)
+            quickInputEdit.clearFocus()
         }
     }
 
@@ -415,6 +519,11 @@ class FloatingTaskWindowView(
 
     fun detach() {
         if (!attached) return
+        if (inputBarVisible) {
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.hideSoftInputFromWindow(quickInputEdit.windowToken, 0)
+            inputBarVisible = false
+        }
         val surf = currentSurface
         currentSurface = null
         if (surf != null) {

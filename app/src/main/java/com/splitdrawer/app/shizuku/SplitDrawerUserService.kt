@@ -122,6 +122,7 @@ class SplitDrawerUserService : ISplitDrawerService.Stub {
                 "am", "start",
                 "--display", displayId.toString(),
                 "--windowingMode", "1",
+                "-f", "0x10200000",
                 "-n", componentName
             )
         } else {
@@ -129,6 +130,7 @@ class SplitDrawerUserService : ISplitDrawerService.Stub {
                 "am", "start",
                 "--display", displayId.toString(),
                 "--windowingMode", "1",
+                "-f", "0x10200000",
                 "-a", "android.intent.action.MAIN",
                 "-c", "android.intent.category.LAUNCHER",
                 packageName
@@ -209,11 +211,19 @@ class SplitDrawerUserService : ISplitDrawerService.Stub {
     }
 
     override fun injectKeyEvent(displayId: Int, keyCode: Int): Boolean {
-        val ok = inputBridge.injectKeyEvent(displayId, keyCode)
+        return injectKeyEventWithMeta(displayId, keyCode, 0)
+    }
+
+    override fun injectKeyEventWithMeta(displayId: Int, keyCode: Int, metaState: Int): Boolean {
+        val ok = inputBridge.injectKeyEvent(displayId, keyCode, metaState)
         if (ok) return true
-        val res = execArgs(arrayOf("input", "-d", displayId.toString(), "keyevent", keyCode.toString()))
-        lastErrorMessage = res.second.ifBlank { inputBridge.lastError }
-        return res.first == 0
+        if (metaState == 0) {
+            val res = execArgs(arrayOf("input", "-d", displayId.toString(), "keyevent", keyCode.toString()))
+            lastErrorMessage = res.second.ifBlank { inputBridge.lastError }
+            return res.first == 0
+        }
+        lastErrorMessage = inputBridge.lastError
+        return false
     }
 
     override fun injectText(displayId: Int, text: String?): Boolean {
@@ -265,9 +275,13 @@ class SplitDrawerUserService : ISplitDrawerService.Stub {
 
     override fun hasActiveTaskOnDisplay(displayId: Int): Boolean {
         if (displayId < 0) return false
-        val res = execArgs(arrayOf("dumpsys", "activity", "containers"))
-        if (res.first != 0 || res.second.isBlank()) return true
-        return com.splitdrawer.app.engine.KeepAliveMath.parseDisplayHasActivity(res.second, displayId)
+        val winRes = execArgs(arrayOf("dumpsys", "window", "displays"))
+        if (winRes.first == 0 && winRes.second.isNotBlank()) {
+            return com.splitdrawer.app.engine.KeepAliveMath.parseWindowDisplayHasFocusedApp(winRes.second, displayId)
+        }
+        val actRes = execArgs(arrayOf("dumpsys", "activity", "containers"))
+        if (actRes.first != 0 || actRes.second.isBlank()) return true
+        return com.splitdrawer.app.engine.KeepAliveMath.parseDisplayHasActivity(actRes.second, displayId)
     }
 
     private fun isValidPackageOrComponent(value: String): Boolean {

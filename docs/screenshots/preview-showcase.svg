@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#111C33"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1120" height="560" rx="20" fill="url(#bgGrad)"/>
+
+  <!-- Header -->
+  <text x="36" y="48" fill="#F8FAFC" font-size="22" font-weight="700">分屏抽屉 · SplitDrawer 核心交互与架构预览</text>
+  <text x="36" y="74" fill="#94A3B8" font-size="13">无需 Root · Shizuku + VirtualDisplay 独立虚拟屏 · 三态切换 · 离屏无遮挡保活 · 第三方悬浮窗清净总闸</text>
+
+  <!-- Panel 1: Side Drawer + 3-State Window -->
+  <g transform="translate(36, 102)">
+    <rect width="330" height="422" rx="16" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>
+    <text x="20" y="34" fill="#38BDF8" font-size="14" font-weight="700">① 统一侧边分屏抽屉</text>
+    <text x="20" y="54" fill="#94A3B8" font-size="11">贴边隐形把手滑出 · 实时预览所有虚拟屏</text>
+
+    <!-- Action chips -->
+    <rect x="20" y="70" width="138" height="30" rx="8" fill="#0E7490"/>
+    <text x="89" y="90" fill="#FFFFFF" font-size="12" text-anchor="middle">+ 添加应用</text>
+    <rect x="170" y="70" width="140" height="30" rx="8" fill="#1E3A8A"/>
+    <text x="240" y="90" fill="#FFFFFF" font-size="12" text-anchor="middle">全部收起挂机</text>
+
+    <rect x="20" y="108" width="138" height="30" rx="8" fill="#059669"/>
+    <text x="89" y="128" fill="#FFFFFF" font-size="12" text-anchor="middle">清净模式: 开</text>
+    <rect x="170" y="108" width="140" height="30" rx="8" fill="#1E293B" stroke="#334155"/>
+    <text x="240" y="128" fill="#E2E8F0" font-size="12" text-anchor="middle">OLED 黑屏挂机</text>
+
+    <!-- Task Card 1 -->
+    <rect x="20" y="152" width="290" height="126" rx="12" fill="#1E293B" stroke="#34D399" stroke-width="1.2"/>
+    <text x="32" y="175" fill="#F8FAFC" font-size="13" font-weight="600">视频 / 直播应用 · #后台挂机中</text>
+    <text x="298" y="175" fill="#34D399" font-size="11" text-anchor="end">心跳 18</text>
+    <rect x="32" y="186" width="266" height="48" rx="8" fill="#0B1120"/>
+    <text x="165" y="214" fill="#64748B" font-size="11" text-anchor="middle">TextureView 实时虚拟屏画面预览</text>
+    <rect x="32" y="242" width="58" height="24" rx="6" fill="#0E7490"/>
+    <text x="61" y="258" fill="#FFF" font-size="11" text-anchor="middle">展开</text>
+    <rect x="96" y="242" width="58" height="24" rx="6" fill="#2563EB"/>
+    <text x="125" y="258" fill="#FFF" font-size="11" text-anchor="middle">小窗</text>
+    <rect x="160" y="242" width="66" height="24" rx="6" fill="#059669"/>
+    <text x="193" y="258" fill="#FFF" font-size="11" text-anchor="middle">保活 ✓</text>
+    <rect x="232" y="242" width="66" height="24" rx="6" fill="#B91C1C"/>
+    <text x="265" y="258" fill="#FFF" font-size="11" text-anchor="middle">关闭</text>
+
+    <!-- Task Card 2 -->
+    <rect x="20" y="290" width="290" height="114" rx="12" fill="#1E293B" stroke="#475569"/>
+    <text x="32" y="313" fill="#F8FAFC" font-size="13" font-weight="600">刷任务 / 文档应用 · #后台挂机中</text>
+    <text x="298" y="313" fill="#38BDF8" font-size="11" text-anchor="end">虚拟屏 #5</text>
+    <text x="32" y="340" fill="#94A3B8" font-size="11">离屏 ImageReader 持续消费帧，主屏 0 遮挡</text>
+    <text x="32" y="360" fill="#34D399" font-size="11">定向 displayId 静默心跳 · 不抢主屏输入焦点</text>
+    <rect x="32" y="372" width="266" height="20" rx="6" fill="#0F172A"/>
+    <text x="165" y="386" fill="#38BDF8" font-size="10" text-anchor="middle">Standby Bucket: active · 防墓碑冻结已生效</text>
+  </g>
+
+  <!-- Panel 2: Interactive Floating Window + Recovery -->
+  <g transform="translate(395, 102)">
+    <rect width="330" height="422" rx="16" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5"/>
+    <text x="20" y="34" fill="#38BDF8" font-size="14" font-weight="700">② 独立虚拟屏交互窗口</text>
+    <text x="20" y="54" fill="#94A3B8" font-size="11">三态无缝切换：展开操控 ⇄ 悬浮小窗 ⇄ 抽屉挂机</text>
+
+    <!-- Mock Window -->
+    <rect x="18" y="70" width="294" height="238" rx="12" fill="#020617" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="18" y="70" width="294" height="32" rx="12" fill="#1E293B"/>
+    <text x="28" y="90" fill="#F8FAFC" font-size="11" font-weight="600">应用 (#4) ●保活</text>
+    <text x="302" y="90" fill="#CBD5E1" font-size="10" text-anchor="end">返回 重载 输入 选点 小窗 收起 ✕</text>
+
+    <!-- Quick Input Bar -->
+    <rect x="26" y="108" width="224" height="24" rx="6" fill="#1E293B"/>
+    <text x="34" y="124" fill="#94A3B8" font-size="10">快捷输入条（中文剪贴板粘贴直达此虚拟屏）</text>
+    <rect x="256" y="108" width="48" height="24" rx="6" fill="#0E7490"/>
+    <text x="280" y="124" fill="#FFF" font-size="10" text-anchor="middle">发送</text>
+
+    <!-- Virtual canvas area -->
+    <rect x="26" y="140" width="278" height="158" rx="8" fill="#0F172A" stroke="#1E293B"/>
+    <text x="165" y="182" fill="#E2E8F0" font-size="12" font-weight="600" text-anchor="middle">独立 VirtualDisplay 画面</text>
+    <text x="165" y="204" fill="#94A3B8" font-size="11" text-anchor="middle">FIFO 单线程触控转发 · 零乱序拖拽</text>
+    <circle cx="240" cy="252" r="14" fill="none" stroke="#34D399" stroke-width="2" stroke-dasharray="4 3"/>
+    <circle cx="240" cy="252" r="4" fill="#34D399"/>
+    <text x="220" y="256" fill="#34D399" font-size="10" text-anchor="end">可视化安全保活点位</text>
+    <text x="294" y="292" fill="#38BDF8" font-size="13" text-anchor="end">◢</text>
+
+    <!-- Bottom feature highlight -->
+    <rect x="18" y="322" width="294" height="82" rx="12" fill="#1E293B"/>
+    <text x="30" y="346" fill="#F8FAFC" font-size="12" font-weight="600">防误退空屏恢复 + OLED 黑屏挂机罩</text>
+    <text x="30" y="368" fill="#94A3B8" font-size="11">• 根页面按返回退空时自动弹出「重新打开 / 关闭」</text>
+    <text x="30" y="388" fill="#94A3B8" font-size="11">• 纯黑低亮防误触遮罩，双击解锁，长挂省电不断流</text>
+  </g>
+
+  <!-- Panel 3: MagicOS 10 / Android 16 Probe Report -->
+  <g transform="translate(754, 102)">
+    <rect width="330" height="422" rx="16" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>
+    <text x="20" y="34" fill="#34D399" font-size="14" font-weight="700">③ Android 16 真机实测探针</text>
+    <text x="20" y="54" fill="#94A3B8" font-size="11">荣耀 MagicOS 10.0 (API 36, 未 Root) P1–P6 全通</text>
+
+    <g transform="translate(18, 72)" font-size="11">
+      <rect width="294" height="48" rx="10" fill="#1E293B"/>
+      <text x="12" y="20" fill="#F8FAFC" font-weight="600">P1 · 创建受信任虚拟屏 (VirtualDisplay)</text>
+      <text x="12" y="38" fill="#34D399">PASS · Level 0 全功能 (OWN_FOCUS + TRUSTED)</text>
+
+      <rect y="56" width="294" height="48" rx="10" fill="#1E293B"/>
+      <text x="12" y="76" fill="#F8FAFC" font-weight="600">P2 · 虚拟屏拉起应用与帧渲染</text>
+      <text x="12" y="94" fill="#34D399">PASS · 离屏稳定渲染 28+ 帧无黑屏</text>
+
+      <rect y="112" width="294" height="48" rx="10" fill="#1E293B"/>
+      <text x="12" y="132" fill="#F8FAFC" font-weight="600">P3 · 定向 displayId 静默触控注入</text>
+      <text x="12" y="150" fill="#34D399">PASS · InputManagerGlobal 就绪，不抢主屏焦点</text>
+
+      <rect y="168" width="294" height="48" rx="10" fill="#1E293B"/>
+      <text x="12" y="188" fill="#F8FAFC" font-weight="600">P4 · Surface 热切换 &amp; Active Bucket</text>
+      <text x="12" y="206" fill="#34D399">PASS · 展开/抽屉无缝热切换不中断</text>
+
+      <rect y="224" width="294" height="48" rx="10" fill="#1E293B"/>
+      <text x="12" y="244" fill="#F8FAFC" font-weight="600">P5 · 强制分屏与自由窗口系统开关</text>
+      <text x="12" y="262" fill="#34D399">PASS · force_resizable_activities = 1</text>
+
+      <rect y="280" width="294" height="48" rx="10" fill="#1E293B"/>
+      <text x="12" y="300" fill="#F8FAFC" font-weight="600">P6 · 双虚拟屏并发 &amp; AppOps 总闸</text>
+      <text x="12" y="318" fill="#34D399">PASS · 多屏并发存活，悬浮窗权控正常</text>
+    </g>
+  </g>
+</svg>

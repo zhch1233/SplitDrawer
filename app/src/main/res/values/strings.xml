@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">分屏抽屉</string>
+    <string name="notification_channel_name">分屏抽屉常驻服务</string>
+    <string name="notification_channel_desc">维持侧边分屏抽屉与虚拟屏后台保活</string>
+</resources>

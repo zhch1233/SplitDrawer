@@ -1,0 +1,32 @@
+# Gradle & Android Studio
+.gradle/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+.cxx/
+captures/
+.externalNativeBuild/
+
+# Signing & Secrets (NEVER commit)
+*.jks
+*.keystore
+*.p12
+*.pem
+key.properties
+secrets.properties
+google-services.json
+
+# Logs, screenshots, local probe dumps (NEVER commit user device info)
+*.log
+*.hprof
+*.png
+*.jpg
+probe_report*.json
+device_dump*.txt
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

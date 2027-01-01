@@ -76,6 +76,12 @@ class PreferencesStore(context: Context) {
         prefs.edit().putStringSet(KEY_SUPPRESSED_PACKAGES, packages.toSet()).apply()
     }
 
+    fun getIgnoredUpdateTag(): String? = prefs.getString(KEY_IGNORED_UPDATE_TAG, null)
+
+    fun saveIgnoredUpdateTag(tag: String?) {
+        prefs.edit().putString(KEY_IGNORED_UPDATE_TAG, tag).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "split_drawer_prefs"
         private const val KEY_HANDLE_CONFIG = "handle_config"
@@ -84,5 +90,6 @@ class PreferencesStore(context: Context) {
         private const val KEY_QUIET_TARGETS = "quiet_targets"
         private const val KEY_QUIET_ACTIVE = "quiet_active"
         private const val KEY_SUPPRESSED_PACKAGES = "suppressed_packages"
+        private const val KEY_IGNORED_UPDATE_TAG = "ignored_update_tag"
     }
 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.splitdrawer.app.BuildConfig
 import com.splitdrawer.app.data.PreferencesStore
 import com.splitdrawer.app.engine.VirtualTaskManager
 import com.splitdrawer.app.model.InstalledAppInfo
@@ -47,12 +48,16 @@ import com.splitdrawer.app.model.TaskDisplayMode
 import com.splitdrawer.app.overlay.DrawerOverlayService
 import com.splitdrawer.app.shizuku.ShizukuController
 import com.splitdrawer.app.shizuku.ShizukuState
+import com.splitdrawer.app.update.GitHubUpdateChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun DashboardScreen() {
+fun DashboardScreen(
+    checkingUpdate: Boolean = false,
+    onCheckUpdate: () -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { PreferencesStore(context) }
@@ -252,6 +257,45 @@ fun DashboardScreen() {
                         },
                         valueRange = 0.2f..0.95f
                     )
+                }
+            }
+        }
+
+        // GitHub Release Update Card
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "版本与更新 (v${BuildConfig.VERSION_NAME})",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "从 GitHub Releases 检查最新版，由你决定是否更新",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    FilledTonalButton(
+                        enabled = !checkingUpdate,
+                        onClick = onCheckUpdate
+                    ) {
+                        Text(if (checkingUpdate) "检查中..." else "检查更新")
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    OutlinedButton(onClick = {
+                        GitHubUpdateChecker.openInBrowser(context, GitHubUpdateChecker.REPO_RELEASES_URL)
+                    }) {
+                        Text("仓库")
+                    }
                 }
             }
         }

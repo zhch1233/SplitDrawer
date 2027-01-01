@@ -6,6 +6,8 @@ import com.splitdrawer.app.model.KeepAliveActionType
 import com.splitdrawer.app.model.KeepAliveConfig
 import com.splitdrawer.app.model.PresetAppEntry
 import com.splitdrawer.app.model.TaskDisplayMode
+import com.splitdrawer.app.update.GitHubAssetDto
+import com.splitdrawer.app.update.VersionComparator
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -134,5 +136,29 @@ class CoreLogicUnitTest {
         assertTrue(!KeepAliveMath.parseWindowDisplayHasFocusedApp(sample, 10))
         assertTrue(KeepAliveMath.parseWindowDisplayHasFocusedApp(sample, 11))
         assertTrue(KeepAliveMath.parseWindowDisplayHasFocusedApp(sample, 0))
+    }
+
+    @Test
+    fun versionComparator_handlesSemverPrereleaseAndTrustedUrls() {
+        assertTrue(VersionComparator.isNewer("v0.3.1", "0.3.0"))
+        assertTrue(VersionComparator.isNewer("v0.10.0", "v0.3.9"))
+        assertTrue(VersionComparator.isNewer("1.0.0", "1.0.0-beta.1"))
+        assertTrue(!VersionComparator.isNewer("v0.3.0", "0.3.0"))
+        assertTrue(!VersionComparator.isNewer("v0.2.9", "0.3.0"))
+        assertTrue(!VersionComparator.isNewer("v1.0.0-rc.1", "1.0.0"))
+
+        assertTrue(VersionComparator.isTrustedDownloadUrl("https://github.com/zhch1233/SplitDrawer/releases/download/v0.3.0/app.apk"))
+        assertTrue(VersionComparator.isTrustedDownloadUrl("https://objects.githubusercontent.com/github-production-release-asset/test.apk"))
+        assertTrue(!VersionComparator.isTrustedDownloadUrl("http://github.com/insecure.apk"))
+        assertTrue(!VersionComparator.isTrustedDownloadUrl("https://evil.example.com/fake.apk"))
+
+        val selected = VersionComparator.selectApkAsset(
+            listOf(
+                GitHubAssetDto("notes.txt", 100, "https://github.com/zhch1233/SplitDrawer/releases/download/v0.3.0/notes.txt"),
+                GitHubAssetDto("SplitDrawer-v0.3.0-debug.apk", 5000, "https://github.com/zhch1233/SplitDrawer/releases/download/v0.3.0/SplitDrawer-v0.3.0-debug.apk"),
+                GitHubAssetDto("SplitDrawer-v0.3.0-release.apk", 4000, "https://github.com/zhch1233/SplitDrawer/releases/download/v0.3.0/SplitDrawer-v0.3.0-release.apk")
+            )
+        )
+        assertEquals("SplitDrawer-v0.3.0-release.apk", selected?.name)
     }
 }
